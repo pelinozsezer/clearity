@@ -25,13 +25,46 @@ When evidence is sparse, keep the mood chart visible. Explain why a pattern is m
 
 | Layer | Technology | Responsibility |
 | --- | --- | --- |
-| Frontend | React, Tailwind CSS, shadcn/ui | Screens, forms and responsive components |
+| Frontend | React, TypeScript | Screens, forms and type-safe application code |
+| Styling and UI | Tailwind CSS, shadcn/ui | Responsive design and reusable components |
 | Charts | Recharts | Mood, emotion and pattern trends |
+| Frontend tooling | Vite | Local development server and production builds |
+| Package management | Bun | Install dependencies, run project scripts and maintain the lockfile |
+| Local runtime | Node.js (LTS) | Run clasp and Node.js-based tooling where required |
 | Backend | Google Apps Script | Access checks, validation, data operations and analysis |
 | Storage | Google Sheets | Private workbook containing entries and derived data |
 | AI | OpenAI API | Extract structured labels and draft observations |
 | Automation | Apps Script triggers | Process pending analyses and prepare weekly reflections |
+| Testing | Vitest | Unit tests for validation, data transformations and analysis logic |
 | Development | VS Code, clasp, Git and GitHub | Edit locally, sync Apps Script and track changes |
+
+### Development tooling decisions
+
+Use Bun as the project package manager, not as the production backend runtime. Keep the Bun lockfile (`bun.lock`) in version control, and use Bun consistently to install dependencies and run project scripts. Keep Vite for React development and Vitest for unit tests; replacing them with Bun's built-in bundler and test runner is outside the MVP scope.
+
+Google Apps Script runs the backend on Google's infrastructure. Node.js remains available locally for clasp and any tools that require it; no dedicated Node.js server is needed.
+
+| Task | Command |
+| --- | --- |
+| Install project dependencies | `bun install` |
+| Add a dependency | `bun add <package>` |
+| Add a development dependency | `bun add -d <package>` |
+| Start the frontend | `bun run dev` |
+| Build the frontend | `bun run build` |
+| Run unit tests | `bun run test` |
+
+Define the corresponding development, build and test scripts in `package.json`. The commands are planned workflows, not evidence of an existing implementation.
+
+### Source control and backend deployment
+
+- Write frontend and backend source code locally in VS Code.
+- Use Git and GitHub to track and store the source code.
+- Use clasp to synchronize Apps Script-compatible backend files with the Google Apps Script project.
+- Authenticate clasp with the owner's Google account and use `clasp push` to upload backend changes. Create or update the owner-only Apps Script deployment separately.
+- If using TypeScript on the backend, compile it to Apps Script-compatible JavaScript before uploading. Do not deploy Node.js-only dependencies or the Bun runtime to Apps Script.
+- If the HTML Service approach is selected, include the compiled frontend assets in the Apps Script deployment and verify that calls through `google.script.run` work.
+
+GitHub stores the code; Google Apps Script executes it. A Git push does not automatically deploy the backend.
 
 ## 3. System architecture
 
@@ -129,7 +162,7 @@ If the comparison period is empty, describe the current week alone. If there is 
 
 ### Phase 1 — Verify the architecture
 
-- [ ] Set up GitHub, React, Tailwind CSS, shadcn/ui and clasp.
+- [ ] Set up GitHub, Bun, Node.js, React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Vitest and clasp.
 - [ ] Create the private workbook and test owner-only access from the frontend.
 - [ ] Save and retrieve a long synthetic entry with paragraph breaks intact.
 - [ ] Test the proposed pattern rule against labeled examples.
@@ -155,7 +188,7 @@ If the comparison period is empty, describe the current week alone. If there is 
 
 - [ ] Schedule weekly reports and test time zone boundaries and repeated runs.
 - [ ] Verify access restrictions, AI opt-out and daily usage limits.
-- [ ] Document setup, deployment and recovery from failed jobs.
+- [ ] Document Bun-based setup, clasp deployment and recovery from failed jobs.
 
 ## 9. Future options
 

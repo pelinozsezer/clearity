@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Sidebar } from "@/components/Sidebar";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   destroyEntry,
   type Draft,
@@ -115,6 +116,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <ThemeToggle />
       <Sidebar page={page} email={email} onSelect={navigate} />
       <main className="main">
         {page === "dashboard" && (

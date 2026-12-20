@@ -11,7 +11,7 @@ export function Profile({ email, entries }: { email: string; entries: Entry[] })
           <p className="sub">The account this journal belongs to.</p>
         </div>
       </div>
-      <article className="card form">
+      <article className="card form profile">
         <span className="label">Account</span>
         <p>{isRemote() ? email || "Loading…" : "Local demo · sample data"}</p>
         <span className="label">Journal</span>

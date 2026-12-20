@@ -577,7 +577,7 @@ h3 {
   flex-wrap: wrap;
   gap: 12px;
   align-items: end;
-  margin: 8px 0 12px;
+  margin: 18px 0 12px;
 }
 .filters label {
   display: grid;
@@ -623,4 +623,102 @@ h3 {
     margin-top: 6px;
     padding-top: 6px;
   }
+}
+
+.bottom.nav {
+  gap: 0;
+}
+.bottom.nav button {
+  padding-block: 7px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-ink: #e4ecdf;
+  --c-muted: #9dab97;
+  --c-border: #33402e;
+  --c-bg: #141a12;
+  --c-green: #a9cc95;
+  --c-mint: #2b3b23;
+  --c-soft: #232d1f;
+}
+[data-theme="dark"] :is(.sidebar, .card, .button.secondary, .mood) {
+  background: #1c2419;
+}
+[data-theme="dark"] :is(input, textarea, .filters select, .pattern, .notice, .mood-badge, .bar) {
+  background: #232d1f;
+}
+[data-theme="dark"] .mood.selected {
+  background: var(--c-mint);
+}
+[data-theme="dark"] .insight {
+  background: #222f1d;
+  border-color: #3a4b32;
+}
+[data-theme="dark"] .button:not(.secondary) {
+  color: #17210f;
+}
+[data-theme="dark"] .button:not(.secondary):hover {
+  background: #bcdaaa;
+}
+[data-theme="dark"] .button.secondary:hover {
+  background: var(--c-soft);
+}
+[data-theme="dark"] .avatar {
+  color: #17210f;
+}
+[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: #2c3727;
+}
+[data-theme="dark"] .recharts-area-area {
+  fill: #27341f;
+}
+[data-theme="dark"] .recharts-dot {
+  fill: #1c2419;
+}
+[data-theme="dark"] .chart .recharts-cartesian-axis-tick text {
+  fill: var(--c-muted);
+}
+[data-theme="dark"] .recharts-default-tooltip {
+  background: #232d1f !important;
+  border-color: var(--c-border) !important;
+}
+
+.theme-toggle {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 2;
+  width: 50px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid var(--c-border);
+  border-radius: 20px;
+  background: var(--c-mint);
+}
+.theme-toggle span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c-green);
+  color: var(--c-bg);
+  font-size: 12px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+.theme-toggle[aria-checked="true"] span {
+  transform: translateX(24px);
+}
+
+.card h2 + .notice {
+  margin-top: 14px;
+}
+
+.profile p {
+  margin: 0 0 22px;
+}
+.profile p:last-child {
+  margin: 0;
 }

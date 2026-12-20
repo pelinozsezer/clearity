@@ -5,7 +5,7 @@ import { averageMood, type Entry, isRemote, newestFirst } from "@/lib/journal";
 import { samples } from "@/lib/samples";
 
 const emotions = [
-  ["Calm", 33, "#80a9d7"],
+  ["Calm", 33, "#87b172"],
   ["Anxiety", 29, "#d4a985"],
   ["Hopeful", 22, "#8d9fc9"],
   ["Frustration", 16, "#b3a4c6"],

@@ -17,7 +17,7 @@ Clearity is an AI-powered journal that helps people notice recurring thoughts, e
 | Patterns | Explore recurring positive and negative themes, open supporting entries and confirm, reject or hide an observation. |
 | Settings | Set the time zone, manage AI analysis preferences and review data controls. |
 
-Use a blue theme and keep long entries easy to read on both mobile and desktop. Show a short preview in lists and preserve paragraph breaks in the full entry.
+Use a calm sage green theme and keep long entries easy to read on both mobile and desktop. Show a short preview in lists and preserve paragraph breaks in the full entry.
 
 When evidence is sparse, keep the mood chart visible. Explain why a pattern is missing and avoid filling the dashboard with speculative observations.
 

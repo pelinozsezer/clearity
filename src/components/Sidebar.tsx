@@ -19,7 +19,7 @@ export function Sidebar({ page, onSelect }: { page: Page; onSelect: (p: Page) =>
             ><svg viewBox="0 0 24 24" className="icon">
               <path d="M12 3C8 7 6 11 7 15a5 5 0 0 0 10 0c1-4-1-8-5-12Z" />
               <path d="M12 9v12" /></svg></span
-          >clearity<span style={{ color: "#7198c4" }}>.</span>
+          >clearity<span style={{ color: "#7a9f67" }}>.</span>
         </div>
         <div className="tag">Notice what repeats</div>
       <nav className="nav">

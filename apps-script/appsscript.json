@@ -1,0 +1,10 @@
+{
+  "timeZone": "Europe/Istanbul",
+  "runtimeVersion": "V8",
+  "exceptionLogging": "STACKDRIVER",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/userinfo.email"
+  ],
+  "webapp": { "access": "MYSELF", "executeAs": "USER_DEPLOYING" }
+}

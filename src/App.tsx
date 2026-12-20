@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Sidebar } from "@/components/Sidebar";
 import {
@@ -26,6 +26,10 @@ export default function App() {
   const closeModal = useCallback(() => setModal(null), []);
 
   const [loadError, setLoadError] = useState("");
+  const unsaved = useRef(false);
+  const setUnsaved = useCallback((dirty: boolean) => {
+    unsaved.current = dirty;
+  }, []);
 
   useEffect(() => {
     loadEntries().then(setEntries, (error: Error) => setLoadError(error.message));
@@ -45,6 +49,14 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  /** Navigation requested by the writer: confirm before dropping unsaved writing. */
+  function navigate(next: Page, entry?: Entry) {
+    if (page === "new" && next === "new" && !entry && !editing) return;
+    if (page === "new" && unsaved.current && !confirm("Discard your unsaved changes?")) return;
+    unsaved.current = false;
+    go(next, entry);
+  }
+
   async function save(draft: Draft) {
     try {
       const saved = await persistEntry(toEntry(draft, editing));
@@ -53,6 +65,7 @@ export default function App() {
           ? all.map((e) => (e.id === saved.id ? saved : e))
           : [...all, saved],
       );
+      unsaved.current = false;
       go("dashboard");
       notify("Journal entry saved");
     } catch (error) {
@@ -84,25 +97,26 @@ export default function App() {
 
   return (
     <div className="app">
-      <Sidebar page={page} onSelect={go} />
+      <Sidebar page={page} onSelect={navigate} />
       <main className="main">
         {page === "dashboard" && (
           <Overview
             entries={entries}
             onOpen={open}
-            onNew={() => go("new")}
-            onJournal={() => go("journal")}
+            onNew={() => navigate("new")}
+            onJournal={() => navigate("journal")}
             onEvidence={(title, body) => setModal({ title, body })}
             onNotify={notify}
           />
         )}
-        {page === "journal" && <Journal entries={entries} onOpen={open} onNew={() => go("new")} />}
+        {page === "journal" && <Journal entries={entries} onOpen={open} onNew={() => navigate("new")} />}
         {page === "new" && (
           <EntryForm
             key={editing?.id ?? "new"}
             entry={editing}
             onSave={save}
-            onCancel={() => go("dashboard")}
+            onCancel={() => navigate("dashboard")}
+            onDirty={setUnsaved}
           />
         )}
       </main>
@@ -117,7 +131,7 @@ export default function App() {
               <button
                 className="button secondary"
                 onClick={() => {
-                  go("new", modal.entry);
+                  navigate("new", modal.entry);
                   closeModal();
                 }}
               >

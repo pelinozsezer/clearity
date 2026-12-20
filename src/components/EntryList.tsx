@@ -1,7 +1,9 @@
 import { type Entry, formatDate, moods } from "@/lib/journal";
 
-export function EntryList({ entries, onOpen }: { entries: Entry[]; onOpen: (e: Entry) => void }) {
-  if (!entries.length) return <div className="empty">No entries yet.</div>;
+type Props = { entries: Entry[]; onOpen: (e: Entry) => void; empty?: string };
+
+export function EntryList({ entries, onOpen, empty = "No entries yet." }: Props) {
+  if (!entries.length) return <div className="empty">{empty}</div>;
   return (
     <div>
       {entries.map((entry) => (

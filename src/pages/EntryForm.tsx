@@ -1,9 +1,13 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { type Draft, type Entry, isRemote, MAX_LENGTH, moods, wordCount } from "@/lib/journal";
 
-type Props = { entry?: Entry; onSave: (d: Draft) => Promise<void>; onCancel: () => void };
+type Props = {
+  entry?: Entry;
+  onSave: (d: Draft) => Promise<void>; onCancel: () => void;
+  onDirty: (dirty: boolean) => void;
+};
 
-export function EntryForm({ entry, onSave, onCancel }: Props) {
+export function EntryForm({ entry, onSave, onCancel, onDirty }: Props) {
   const [title, setTitle] = useState(entry?.title ?? "");
   const [content, setContent] = useState(entry?.content ?? "");
   const [mood, setMood] = useState(entry?.mood ?? 3);
@@ -11,6 +15,19 @@ export function EntryForm({ entry, onSave, onCancel }: Props) {
   // One id per draft, so retrying a failed save cannot create a duplicate.
   const [id] = useState(() => entry?.id ?? crypto.randomUUID());
   const [saving, setSaving] = useState(false);
+
+  const dirty =
+    title !== (entry?.title ?? "") ||
+    content !== (entry?.content ?? "") ||
+    mood !== (entry?.mood ?? 3);
+  useEffect(() => {
+    onDirty(dirty);
+    if (!dirty) return;
+    // Ask before closing or reloading the tab with unsaved writing.
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, onDirty]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();

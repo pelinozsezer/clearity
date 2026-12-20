@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageMood, newestFirst, sampleEntries, toEntry, wordCount } from "./journal";
+import { averageMood, filterEntries, noFilters, newestFirst, sampleEntries, toEntry, wordCount } from "./journal";
 
 describe("toEntry", () => {
   it("rejects blank content", () => {
@@ -26,5 +26,25 @@ describe("stats", () => {
     expect(newestFirst(sampleEntries())[0].id).toBe("sample-7");
     expect(wordCount(" a  b\nc ")).toBe(3);
     expect(wordCount("")).toBe(0);
+  });
+});
+
+describe("filterEntries", () => {
+  const at = (id: string, day: number, mood: number, content: string) => ({
+    id, title: "Note", content, mood, date: new Date(2026, 4, day, 23, 30), sample: false,
+  });
+  const all = [at("a", 3, 2, "Meeting at work"), at("b", 7, 4, "Walk in the PARK")];
+  const ids = (f: Partial<typeof noFilters>) =>
+    filterEntries(all, { ...noFilters, ...f }).map((e) => e.id);
+
+  it("matches all words, ignoring case", () => {
+    expect(ids({})).toEqual(["a", "b"]);
+    expect(ids({ query: " park walk " })).toEqual(["b"]);
+    expect(ids({ query: "park meeting" })).toEqual([]);
+  });
+  it("filters by mood and by inclusive local dates", () => {
+    expect(ids({ mood: 2 })).toEqual(["a"]);
+    expect(ids({ from: "2026-05-07", to: "2026-05-07" })).toEqual(["b"]);
+    expect(ids({ to: "2026-05-03" })).toEqual(["a"]);
   });
 });

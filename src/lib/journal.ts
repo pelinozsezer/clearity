@@ -41,6 +41,31 @@ export function toEntry(draft: Draft, existing?: Entry): Entry {
 export const newestFirst = (entries: Entry[]) =>
   [...entries].sort((a, b) => b.date.getTime() - a.date.getTime());
 
+export type Filters = { query: string; mood: number; from: string; to: string };
+
+export const noFilters: Filters = { query: "", mood: 0, from: "", to: "" };
+
+/** Local calendar day as YYYY-MM-DD, the format of <input type="date">. */
+export const localDay = (date: Date) =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join("-");
+
+/** Every word of the query must appear in the title or content. Empty filters match all. */
+export function filterEntries(entries: Entry[], { query, mood, from, to }: Filters) {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return entries.filter((e) => {
+    const text = `${e.title}\n${e.content}`.toLocaleLowerCase();
+    const day = localDay(e.date);
+    return (
+      words.every((w) => text.includes(w)) &&
+      (!mood || e.mood === mood) &&
+      (!from || day >= from) &&
+      (!to || day <= to)
+    );
+  });
+}
+
 export const averageMood = (entries: Entry[]) =>
   entries.length
     ? entries.reduce((sum, e) => sum + e.mood, 0) / entries.length

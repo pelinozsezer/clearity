@@ -1,0 +1,43 @@
+import type { Page } from "@/App";
+
+const items: { page: Page; label: string; icon: React.ReactNode }[] = [
+  { page: "dashboard", label: "Overview", icon: (<><rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" /></>) },
+  { page: "journal", label: "Journal", icon: (<><rect x="5" y="3" width="15" height="18" rx="2" />
+              <path d="M9 3v18M12 8h5M12 12h5" /></>) },
+  { page: "new", label: "New entry", icon: (<><path d="M12 5v14M5 12h14" /></>) },
+];
+
+export function Sidebar({ page, onSelect }: { page: Page; onSelect: (p: Page) => void }) {
+  return (
+    <aside className="sidebar">
+      <div className="brand">
+          <span className="logo"
+            ><svg viewBox="0 0 24 24" className="icon">
+              <path d="M12 3C8 7 6 11 7 15a5 5 0 0 0 10 0c1-4-1-8-5-12Z" />
+              <path d="M12 9v12" /></svg></span
+          >clearity<span style={{ color: "#7198c4" }}>.</span>
+        </div>
+        <div className="tag">Notice what repeats</div>
+      <nav className="nav">
+        {items.map((item) => (
+          <button
+            key={item.page}
+            className={page === item.page ? "active" : ""}
+            onClick={() => onSelect(item.page)}
+          >
+            <svg viewBox="0 0 24 24">{item.icon}</svg>
+            {item.label}
+          </button>
+        ))}
+      </nav>
+      <div className="bottom">
+        <strong>Local demo</strong>
+        <br />
+        Sample data · No AI connection
+      </div>
+    </aside>
+  );
+}

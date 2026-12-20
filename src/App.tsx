@@ -1,21 +1,28 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Sidebar } from "@/components/Sidebar";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import {
   destroyEntry,
   type Draft,
   type Entry,
   formatDate,
+  type Insights,
+  isRemote,
+  loadEmail,
   loadEntries,
+  loadInsights,
   persistEntry,
   toEntry,
 } from "@/lib/journal";
 import { EntryForm } from "@/pages/EntryForm";
 import { Journal } from "@/pages/Journal";
 import { Overview } from "@/pages/Overview";
+import { Profile } from "@/pages/Profile";
+import { Settings } from "@/pages/Settings";
 
-export type Page = "dashboard" | "journal" | "new";
-type Modal = { entry: Entry } | { title: string; body: string } | null;
+export type Page = "dashboard" | "journal" | "new" | "settings" | "profile";
+type Modal = { entry: Entry } | { title: string; body: string; meta?: string } | null;
 
 export default function App() {
   const [entries, setEntries] = useState<Entry[]>();
@@ -26,10 +33,26 @@ export default function App() {
   const closeModal = useCallback(() => setModal(null), []);
 
   const [loadError, setLoadError] = useState("");
+  const [insights, setInsights] = useState<Insights>();
+  const [email, setEmail] = useState("");
+  const unsaved = useRef(false);
+  const setUnsaved = useCallback((dirty: boolean) => {
+    unsaved.current = dirty;
+  }, []);
 
   useEffect(() => {
     loadEntries().then(setEntries, (error: Error) => setLoadError(error.message));
   }, []);
+
+  useEffect(() => {
+    // The avatar is cosmetic, so a failure here is not worth interrupting the writer.
+    if (isRemote()) loadEmail().then(setEmail, () => {});
+  }, []);
+
+  // Reload after entries change and on page switches, as the trigger works in the background.
+  useEffect(() => {
+    if (isRemote()) loadInsights().then(setInsights, (error: Error) => setToast({ text: error.message }));
+  }, [entries, page]);
 
   useEffect(() => {
     if (!toast) return;
@@ -45,6 +68,14 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
+  /** Navigation requested by the writer: confirm before dropping unsaved writing. */
+  function navigate(next: Page, entry?: Entry) {
+    if (page === "new" && next === "new" && !entry && !editing) return;
+    if (page === "new" && unsaved.current && !confirm("Discard your unsaved changes?")) return;
+    unsaved.current = false;
+    go(next, entry);
+  }
+
   async function save(draft: Draft) {
     try {
       const saved = await persistEntry(toEntry(draft, editing));
@@ -53,6 +84,7 @@ export default function App() {
           ? all.map((e) => (e.id === saved.id ? saved : e))
           : [...all, saved],
       );
+      unsaved.current = false;
       go("dashboard");
       notify("Journal entry saved");
     } catch (error) {
@@ -84,25 +116,32 @@ export default function App() {
 
   return (
     <div className="app">
-      <Sidebar page={page} onSelect={go} />
+      <ThemeToggle />
+      <Sidebar page={page} email={email} onSelect={navigate} />
       <main className="main">
         {page === "dashboard" && (
           <Overview
             entries={entries}
+            insights={insights}
             onOpen={open}
-            onNew={() => go("new")}
-            onJournal={() => go("journal")}
-            onEvidence={(title, body) => setModal({ title, body })}
+            onNew={() => navigate("new")}
+            onJournal={() => navigate("journal")}
+            onEvidence={(title, body, meta) => setModal({ title, body, meta })}
             onNotify={notify}
           />
         )}
-        {page === "journal" && <Journal entries={entries} onOpen={open} onNew={() => go("new")} />}
+        {page === "journal" && <Journal entries={entries} onOpen={open} onNew={() => navigate("new")} />}
+        {page === "profile" && <Profile email={email} entries={entries} />}
+        {page === "settings" && (
+          <Settings insights={insights} onChange={setInsights} onNotify={notify} />
+        )}
         {page === "new" && (
           <EntryForm
             key={editing?.id ?? "new"}
             entry={editing}
             onSave={save}
-            onCancel={() => go("dashboard")}
+            onCancel={() => navigate("dashboard")}
+            onDirty={setUnsaved}
           />
         )}
       </main>
@@ -117,7 +156,7 @@ export default function App() {
               <button
                 className="button secondary"
                 onClick={() => {
-                  go("new", modal.entry);
+                  navigate("new", modal.entry);
                   closeModal();
                 }}
               >
@@ -133,7 +172,7 @@ export default function App() {
       {modal && !("entry" in modal) && (
         <Dialog
           title={modal.title}
-          meta="Illustrative evidence · 3 sample entries"
+          meta={modal.meta ?? "Illustrative evidence · 3 sample entries"}
           body={modal.body}
           onClose={closeModal}
         />

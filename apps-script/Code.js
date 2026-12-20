@@ -9,6 +9,11 @@ function doGet() {
     .addMetaTag("viewport", "width=device-width, initial-scale=1");
 }
 
+function getEmail() {
+  assertOwner_();
+  return Session.getActiveUser().getEmail();
+}
+
 function getEntries() {
   assertOwner_();
   return rows_(sheet_()).map(toClient_);
@@ -48,6 +53,7 @@ function deleteEntry(id) {
     const sheet = sheet_();
     const index = rows_(sheet).findIndex((row) => row[0] === id);
     if (index >= 0) sheet.deleteRow(index + 2);
+    removeAnalysis_(id);
   });
 }
 

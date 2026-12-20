@@ -8,7 +8,7 @@ export function MoodChart({ entries }: { entries: Entry[] }) {
     <div className="chart" role="img" aria-label="Mood scores over recent journal entries">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 6, right: 12, bottom: 0, left: -34 }}>
-          <CartesianGrid vertical={false} stroke="#e6edf5" strokeDasharray="4 5" />
+          <CartesianGrid vertical={false} stroke="#e8eee5" strokeDasharray="4 5" />
           <XAxis dataKey="day" tickLine={false} axisLine={false} />
           <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tickLine={false} axisLine={false} />
           <Tooltip />
@@ -16,9 +16,9 @@ export function MoodChart({ entries }: { entries: Entry[] }) {
             dataKey="mood"
             name="Mood"
             type="linear"
-            stroke="#4d82bd"
+            stroke="#648952"
             strokeWidth={2.8}
-            fill="#e5effb"
+            fill="#e6f1e1"
             fillOpacity={1}
             dot={{ r: 4.5, fill: "#fff", strokeWidth: 2 }}
             isAnimationActive={false}

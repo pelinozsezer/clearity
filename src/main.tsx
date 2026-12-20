@@ -1,8 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { applyTheme, initialTheme } from "./lib/theme";
 import "./index.css";
 import "./demo.css";
+
+applyTheme(initialTheme());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

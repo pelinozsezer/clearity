@@ -1,4 +1,5 @@
 import type { Page } from "@/App";
+import { isRemote } from "@/lib/journal";
 
 const items: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: "dashboard", label: "Overview", icon: (<><rect x="3" y="3" width="7" height="7" rx="1" />
@@ -34,9 +35,9 @@ export function Sidebar({ page, onSelect }: { page: Page; onSelect: (p: Page) =>
         ))}
       </nav>
       <div className="bottom">
-        <strong>Local demo</strong>
+        <strong>{isRemote() ? "Private journal" : "Local demo"}</strong>
         <br />
-        Sample data · No AI connection
+        {isRemote() ? "Saved to Google Sheets · No AI yet" : "Sample data · No AI connection"}
       </div>
     </aside>
   );

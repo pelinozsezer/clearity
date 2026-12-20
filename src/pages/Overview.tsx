@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { EntryList } from "@/components/EntryList";
 import { MoodChart } from "@/components/MoodChart";
-import { averageMood, type Entry, newestFirst } from "@/lib/journal";
+import { averageMood, type Entry, isRemote, newestFirst } from "@/lib/journal";
 import { samples } from "@/lib/samples";
 
 const emotions = [
@@ -37,6 +37,7 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
   const [hidden, setHidden] = useState(false);
   const recent = newestFirst(entries);
   const average = averageMood(entries);
+  const demo = !isRemote();
   return (
     <section>
       <div className="top">
@@ -60,8 +61,8 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
         </article>
         <article className="card">
           <div className="metric-head">Recurring patterns <span>◎</span></div>
-          <div className="metric">{patterns.length}</div>
-          <div className="small">Illustrative AI observations</div>
+          <div className="metric">{demo ? patterns.length : 0}</div>
+          <div className="small">{demo ? "Illustrative AI observations" : "AI analysis is not enabled yet"}</div>
         </article>
       </div>
       <div className="grid">
@@ -74,6 +75,7 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
           <MoodChart entries={recent.slice(0, 7).reverse()} />
           <div className="legend"><span className="dot" /> Mood score</div>
         </article>
+        {demo && (
         <article className="card">
           <div className="head">
             <h2>Emotion breakdown</h2>
@@ -87,7 +89,9 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
             </div>
           ))}
         </article>
+        )}
       </div>
+      {demo && (
       <div className="grid">
         <article className="card">
           <div className="head">
@@ -140,6 +144,7 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
           </article>
         )}
       </div>
+      )}
       <article className="card">
         <div className="head">
           <h2>Recent entries</h2>

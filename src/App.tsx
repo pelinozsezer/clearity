@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Dialog } from "@/components/Dialog";
 import { Sidebar } from "@/components/Sidebar";
-import { type Draft, type Entry, formatDate, sampleEntries, toEntry } from "@/lib/journal";
+import {
+  destroyEntry,
+  type Draft,
+  type Entry,
+  formatDate,
+  loadEntries,
+  persistEntry,
+  toEntry,
+} from "@/lib/journal";
 import { EntryForm } from "@/pages/EntryForm";
 import { Journal } from "@/pages/Journal";
 import { Overview } from "@/pages/Overview";
@@ -10,12 +18,18 @@ export type Page = "dashboard" | "journal" | "new";
 type Modal = { entry: Entry } | { title: string; body: string } | null;
 
 export default function App() {
-  const [entries, setEntries] = useState(sampleEntries);
+  const [entries, setEntries] = useState<Entry[]>();
   const [page, setPage] = useState<Page>("dashboard");
   const [editing, setEditing] = useState<Entry>();
   const [modal, setModal] = useState<Modal>(null);
   const [toast, setToast] = useState<{ text: string }>();
   const closeModal = useCallback(() => setModal(null), []);
+
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    loadEntries().then(setEntries, (error: Error) => setLoadError(error.message));
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -31,24 +45,31 @@ export default function App() {
     window.scrollTo(0, 0);
   }
 
-  function save(draft: Draft) {
-    let saved: Entry;
+  async function save(draft: Draft) {
     try {
-      saved = toEntry(draft, editing);
+      const saved = await persistEntry(toEntry(draft, editing));
+      setEntries((all = []) =>
+        all.some((e) => e.id === saved.id)
+          ? all.map((e) => (e.id === saved.id ? saved : e))
+          : [...all, saved],
+      );
+      go("dashboard");
+      notify("Journal entry saved");
+    } catch (error) {
+      // Stay on the form so the draft is not lost.
+      notify((error as Error).message);
+    }
+  }
+
+  async function remove(entry: Entry) {
+    if (!confirm("Delete this entry?")) return;
+    try {
+      await destroyEntry(entry.id);
     } catch (error) {
       notify((error as Error).message);
       return;
     }
-    setEntries((all) =>
-      editing ? all.map((e) => (e.id === saved.id ? saved : e)) : [...all, saved],
-    );
-    go("dashboard");
-    notify("Journal entry saved");
-  }
-
-  function remove(entry: Entry) {
-    if (!confirm("Delete this demo entry?")) return;
-    setEntries((all) => all.filter((e) => e.id !== entry.id));
+    setEntries((all = []) => all.filter((e) => e.id !== entry.id));
     // Drop a pending edit of the deleted entry.
     if (editing?.id === entry.id) go("journal");
     closeModal();
@@ -56,6 +77,10 @@ export default function App() {
   }
 
   const open = (entry: Entry) => setModal({ entry });
+
+  if (!entries) {
+    return <p className="main">{loadError ? `Could not load your journal: ${loadError}` : "Loading…"}</p>;
+  }
 
   return (
     <div className="app">

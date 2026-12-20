@@ -563,3 +563,11 @@ h2,
 h3 {
   font-weight: 700;
 }
+
+/* Short pages stay at the top; a card without a neighbour takes the full row. */
+.main {
+  margin: 0 auto;
+}
+.grid > .card:only-child {
+  grid-column: 1 / -1;
+}

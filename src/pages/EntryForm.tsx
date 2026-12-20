@@ -1,16 +1,22 @@
 import { type FormEvent, useState } from "react";
-import { type Draft, type Entry, MAX_LENGTH, moods, wordCount } from "@/lib/journal";
+import { type Draft, type Entry, isRemote, MAX_LENGTH, moods, wordCount } from "@/lib/journal";
 
-type Props = { entry?: Entry; onSave: (d: Draft) => void; onCancel: () => void };
+type Props = { entry?: Entry; onSave: (d: Draft) => Promise<void>; onCancel: () => void };
 
 export function EntryForm({ entry, onSave, onCancel }: Props) {
   const [title, setTitle] = useState(entry?.title ?? "");
   const [content, setContent] = useState(entry?.content ?? "");
   const [mood, setMood] = useState(entry?.mood ?? 3);
 
-  function submit(e: FormEvent) {
+  // One id per draft, so retrying a failed save cannot create a duplicate.
+  const [id] = useState(() => entry?.id ?? crypto.randomUUID());
+  const [saving, setSaving] = useState(false);
+
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    onSave({ title, content, mood });
+    setSaving(true);
+    await onSave({ id, title, content, mood });
+    setSaving(false);
   }
 
   return (
@@ -67,12 +73,15 @@ export function EntryForm({ entry, onSave, onCancel }: Props) {
           </div>
         </div>
         <p className="notice">
-          This prototype keeps entries only in this open page. AI analysis is simulated, and new
-          entries are not sent to an external service.
+          {isRemote()
+            ? "Entries are saved to your private Google Sheet. AI analysis is not enabled yet."
+            : "This prototype keeps entries only in this open page. AI analysis is simulated, and new entries are not sent to an external service."}
         </p>
         <div className="actions">
           <button type="button" className="button secondary" onClick={onCancel}>Discard</button>
-          <button type="submit" className="button">Save entry</button>
+          <button type="submit" className="button" disabled={saving}>
+            {saving ? "Saving…" : "Save entry"}
+          </button>
         </div>
       </form>
     </section>

@@ -1,4 +1,4 @@
-// Single entry point for journal data. In memory for now; Apps Script replaces it later.
+// Single entry point for journal data: Apps Script when deployed, memory in local development.
 import { samples } from "./samples";
 
 export type Entry = {
@@ -10,7 +10,7 @@ export type Entry = {
   sample: boolean;
 };
 
-export type Draft = Pick<Entry, "title" | "content" | "mood">;
+export type Draft = Pick<Entry, "title" | "content" | "mood"> & { id?: string };
 
 export const MAX_LENGTH = 30000;
 
@@ -29,7 +29,7 @@ export function toEntry(draft: Draft, existing?: Entry): Entry {
   const content = draft.content.trim();
   if (!content) throw new Error("Please write something before saving.");
   return {
-    id: existing?.id ?? crypto.randomUUID(),
+    id: existing?.id ?? draft.id ?? crypto.randomUUID(),
     title: draft.title.trim() || content.slice(0, 44),
     content,
     mood: draft.mood,
@@ -59,3 +59,32 @@ export const moods = [
   { icon: "🙂", label: "Good" },
   { icon: "☀", label: "Great" },
 ];
+
+type ServerEntry = Omit<Entry, "date" | "sample"> & { date: string };
+
+const script = () => (globalThis as { google?: { script?: { run: any } } }).google?.script;
+
+export const isRemote = () => Boolean(script());
+
+function call<T>(name: string, ...args: unknown[]): Promise<T> {
+  return new Promise((resolve, reject) => {
+    script()!.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args);
+  });
+}
+
+const fromServer = (e: ServerEntry): Entry => ({ ...e, date: new Date(e.date), sample: false });
+
+export async function loadEntries(): Promise<Entry[]> {
+  if (!isRemote()) return sampleEntries();
+  return (await call<ServerEntry[]>("getEntries")).map(fromServer);
+}
+
+export async function persistEntry(entry: Entry): Promise<Entry> {
+  if (!isRemote()) return entry;
+  const { id, title, content, mood } = entry;
+  return fromServer(await call<ServerEntry>("saveEntry", { id, title, content, mood }));
+}
+
+export async function destroyEntry(id: string): Promise<void> {
+  if (isRemote()) await call("deleteEntry", id);
+}

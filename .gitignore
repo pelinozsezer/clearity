@@ -6,3 +6,7 @@ dist/
 creds.json
 *.xlsx
 *.csv
+
+# Apps Script
+.clasp.json
+apps-script/index.html

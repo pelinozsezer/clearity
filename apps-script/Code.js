@@ -48,6 +48,7 @@ function deleteEntry(id) {
     const sheet = sheet_();
     const index = rows_(sheet).findIndex((row) => row[0] === id);
     if (index >= 0) sheet.deleteRow(index + 2);
+    removeAnalysis_(id);
   });
 }
 

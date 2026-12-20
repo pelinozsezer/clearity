@@ -91,7 +91,7 @@ export function EntryForm({ entry, onSave, onCancel, onDirty }: Props) {
         </div>
         <p className="notice">
           {isRemote()
-            ? "Entries are saved to your private Google Sheet. AI analysis is not enabled yet."
+            ? "Entries are saved to your private Google Sheet. If AI analysis is on in Settings, their text is also sent to OpenAI."
             : "This prototype keeps entries only in this open page. AI analysis is simulated, and new entries are not sent to an external service."}
         </p>
         <div className="actions">

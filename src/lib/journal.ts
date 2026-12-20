@@ -113,3 +113,25 @@ export async function persistEntry(entry: Entry): Promise<Entry> {
 export async function destroyEntry(id: string): Promise<void> {
   if (isRemote()) await call("deleteEntry", id);
 }
+
+export type Pattern = {
+  theme: string;
+  name: string;
+  category: "concern" | "positive";
+  observation: string;
+  evidence: { id: string; date: string; quote: string }[];
+};
+
+export type Insights = {
+  enabled: boolean;
+  hasKey: boolean;
+  counts: { completed: number; pending: number; failed: number };
+  emotions: { name: string; share: number }[];
+  patterns: Pattern[];
+  support: boolean;
+};
+
+export const loadInsights = () => call<Insights>("getInsights");
+export const setAiEnabled = (enabled: boolean) => call<Insights>("setAiEnabled", enabled);
+export const retryFailed = () => call<Insights>("retryFailed");
+export const analyzeNow = () => call("processJobs");

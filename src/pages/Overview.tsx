@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { EntryList } from "@/components/EntryList";
 import { MoodChart } from "@/components/MoodChart";
-import { averageMood, type Entry, isRemote, newestFirst } from "@/lib/journal";
+import { averageMood, type Entry, formatDate, type Insights, isRemote, newestFirst } from "@/lib/journal";
 import { samples } from "@/lib/samples";
 
-const emotions = [
+const sampleEmotions = [
   ["Calm", 33, "#87b172"],
   ["Anxiety", 29, "#d4a985"],
   ["Hopeful", 22, "#8d9fc9"],
@@ -29,15 +29,22 @@ type Props = {
   onOpen: (e: Entry) => void;
   onNew: () => void;
   onJournal: () => void;
-  onEvidence: (title: string, body: string) => void;
+  onEvidence: (title: string, body: string, meta?: string) => void;
+  insights?: Insights;
   onNotify: (message: string) => void;
 };
 
-export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNotify }: Props) {
+export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNotify, insights }: Props) {
   const [hidden, setHidden] = useState(false);
   const recent = newestFirst(entries);
   const average = averageMood(entries);
   const demo = !isRemote();
+  const colors = ["#8db37a", "#d4a985", "#8d9fc9", "#b3a4c6"];
+  const emotions = demo
+    ? sampleEmotions
+    : (insights?.emotions ?? []).map(
+        (e, i) => [e.name[0].toUpperCase() + e.name.slice(1), e.share, colors[i % colors.length]] as const,
+      );
   return (
     <section>
       <div className="top">
@@ -61,8 +68,10 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
         </article>
         <article className="card">
           <div className="metric-head">Recurring patterns <span>◎</span></div>
-          <div className="metric">{demo ? patterns.length : 0}</div>
-          <div className="small">{demo ? "Illustrative AI observations" : "AI analysis is not enabled yet"}</div>
+          <div className="metric">{demo ? patterns.length : (insights?.patterns.length ?? "—")}</div>
+          <div className="small">
+            {demo ? "Illustrative AI observations" : insights?.enabled ? "Seen in the last 30 days" : "AI analysis is off"}
+          </div>
         </article>
       </div>
       <div className="grid">
@@ -75,13 +84,13 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
           <MoodChart entries={recent.slice(0, 7).reverse()} />
           <div className="legend"><span className="dot" /> Mood score</div>
         </article>
-        {demo && (
+        {emotions.length > 0 && (
         <article className="card">
           <div className="head">
             <h2>Emotion breakdown</h2>
-            <span className="pill">Sample AI</span>
+            <span className="pill">{demo ? "Sample AI" : "AI labels"}</span>
           </div>
-          <div className="small">Detected emotion labels · Example data</div>
+          <div className="small">{demo ? "Detected emotion labels · Example data" : "Share of analyzed entries mentioning each"}</div>
           {emotions.map(([name, pct, color]) => (
             <div className="emotion-row" key={name}>
               <div className="emotion-label"><span>{name}</span><span>{pct}%</span></div>
@@ -91,6 +100,53 @@ export function Overview({ entries, onOpen, onNew, onJournal, onEvidence, onNoti
         </article>
         )}
       </div>
+      {insights?.support && (
+        <p className="notice">
+          Some recent writing sounds heavy. You don't have to carry it alone: consider talking to
+          someone you trust or a mental health professional. If you are in immediate danger, contact
+          local emergency services.
+        </p>
+      )}
+      {!demo && insights && (insights.enabled || insights.counts.completed > 0) && (
+        <div className="grid">
+          <article className="card">
+            <div className="head">
+              <h2>Recurring patterns</h2>
+              <span className="pill">AI observations</span>
+            </div>
+            {!insights.patterns.length && (
+              <div className="empty">
+                No pattern yet. A theme must appear in 3 entries on at least 2 days within 30 days.
+              </div>
+            )}
+            <div className="patterns">
+              {insights.patterns.map((p) => (
+                <div className="pattern" key={p.theme}>
+                  <h3>{p.name}</h3>
+                  <p className="small">{p.observation}</p>
+                  <span className="pill">{p.evidence.length} entries</span>{" "}
+                  {p.evidence.map((source) => {
+                    const entry = entries.find((e) => e.id === source.id);
+                    return (
+                      entry && (
+                        <button
+                          key={source.id}
+                          className="text-button"
+                          style={{ marginRight: 12 }}
+                          onClick={() => onOpen(entry)}
+                          title={source.quote}
+                        >
+                          {formatDate(entry.date)}: “{source.quote.slice(0, 40)}”
+                        </button>
+                      )
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </article>
+        </div>
+      )}
       {demo && (
       <div className="grid">
         <article className="card">

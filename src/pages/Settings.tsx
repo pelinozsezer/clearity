@@ -1,0 +1,80 @@
+import { useState } from "react";
+import { analyzeNow, type Insights, loadInsights, retryFailed, setAiEnabled } from "@/lib/journal";
+
+type Props = {
+  insights?: Insights;
+  onChange: (i: Insights) => void;
+  onNotify: (message: string) => void;
+};
+
+export function Settings({ insights, onChange, onNotify }: Props) {
+  const [busy, setBusy] = useState(false);
+
+  async function run(work: () => Promise<Insights>) {
+    setBusy(true);
+    try {
+      onChange(await work());
+    } catch (error) {
+      onNotify((error as Error).message);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <section>
+      <div className="top">
+        <div>
+          <div className="eyebrow">Your private space</div>
+          <h1>Settings</h1>
+          <p className="sub">Choose whether AI reads your entries.</p>
+        </div>
+      </div>
+      <article className="card form">
+        <h2>AI analysis</h2>
+        <p className="notice">
+          When enabled, the text of your entries, including past ones, is sent to the OpenAI API to
+          label emotions and recurring themes. Results are observations, not a diagnosis. Turning it
+          off stops further sending and keeps existing results.
+        </p>
+        {!insights ? (
+          <p className="small">Available in the deployed app.</p>
+        ) : (
+          <>
+            {!insights.hasKey && (
+              <p className="small">
+                Add OPENAI_API_KEY under Apps Script Project Settings → Script Properties.
+              </p>
+            )}
+            <p className="small">
+              {insights.counts.completed} analyzed · {insights.counts.pending} waiting ·{" "}
+              {insights.counts.failed} failed
+            </p>
+            <div className="actions">
+              {insights.counts.failed > 0 && (
+                <button className="button secondary" disabled={busy} onClick={() => run(retryFailed)}>
+                  Retry failed
+                </button>
+              )}
+              {insights.enabled && (
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => run(async () => (await analyzeNow(), loadInsights()))}
+                >
+                  {busy ? "Working…" : "Analyze now"}
+                </button>
+              )}
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => run(() => setAiEnabled(!insights.enabled))}
+              >
+                {insights.enabled ? "Turn AI off" : "Turn AI on"}
+              </button>
+            </div>
+          </>
+        )}
+      </article>
+    </section>
+  );
+}

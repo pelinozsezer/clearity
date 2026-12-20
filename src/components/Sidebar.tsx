@@ -9,6 +9,7 @@ const items: { page: Page; label: string; icon: React.ReactNode }[] = [
   { page: "journal", label: "Journal", icon: (<><rect x="5" y="3" width="15" height="18" rx="2" />
               <path d="M9 3v18M12 8h5M12 12h5" /></>) },
   { page: "new", label: "New entry", icon: (<><path d="M12 5v14M5 12h14" /></>) },
+  { page: "settings", label: "Settings", icon: (<><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" /></>) },
 ];
 
 export function Sidebar({ page, onSelect }: { page: Page; onSelect: (p: Page) => void }) {
@@ -37,7 +38,7 @@ export function Sidebar({ page, onSelect }: { page: Page; onSelect: (p: Page) =>
       <div className="bottom">
         <strong>{isRemote() ? "Private journal" : "Local demo"}</strong>
         <br />
-        {isRemote() ? "Saved to Google Sheets · No AI yet" : "Sample data · No AI connection"}
+        {isRemote() ? "Saved to Google Sheets" : "Sample data · No AI connection"}
       </div>
     </aside>
   );

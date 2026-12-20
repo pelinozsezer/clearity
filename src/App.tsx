@@ -6,16 +6,20 @@ import {
   type Draft,
   type Entry,
   formatDate,
+  type Insights,
+  isRemote,
   loadEntries,
+  loadInsights,
   persistEntry,
   toEntry,
 } from "@/lib/journal";
 import { EntryForm } from "@/pages/EntryForm";
 import { Journal } from "@/pages/Journal";
 import { Overview } from "@/pages/Overview";
+import { Settings } from "@/pages/Settings";
 
-export type Page = "dashboard" | "journal" | "new";
-type Modal = { entry: Entry } | { title: string; body: string } | null;
+export type Page = "dashboard" | "journal" | "new" | "settings";
+type Modal = { entry: Entry } | { title: string; body: string; meta?: string } | null;
 
 export default function App() {
   const [entries, setEntries] = useState<Entry[]>();
@@ -26,6 +30,7 @@ export default function App() {
   const closeModal = useCallback(() => setModal(null), []);
 
   const [loadError, setLoadError] = useState("");
+  const [insights, setInsights] = useState<Insights>();
   const unsaved = useRef(false);
   const setUnsaved = useCallback((dirty: boolean) => {
     unsaved.current = dirty;
@@ -34,6 +39,11 @@ export default function App() {
   useEffect(() => {
     loadEntries().then(setEntries, (error: Error) => setLoadError(error.message));
   }, []);
+
+  // Reload after entries change and on page switches, as the trigger works in the background.
+  useEffect(() => {
+    if (isRemote()) loadInsights().then(setInsights, (error: Error) => setToast({ text: error.message }));
+  }, [entries, page]);
 
   useEffect(() => {
     if (!toast) return;
@@ -102,14 +112,18 @@ export default function App() {
         {page === "dashboard" && (
           <Overview
             entries={entries}
+            insights={insights}
             onOpen={open}
             onNew={() => navigate("new")}
             onJournal={() => navigate("journal")}
-            onEvidence={(title, body) => setModal({ title, body })}
+            onEvidence={(title, body, meta) => setModal({ title, body, meta })}
             onNotify={notify}
           />
         )}
         {page === "journal" && <Journal entries={entries} onOpen={open} onNew={() => navigate("new")} />}
+        {page === "settings" && (
+          <Settings insights={insights} onChange={setInsights} onNotify={notify} />
+        )}
         {page === "new" && (
           <EntryForm
             key={editing?.id ?? "new"}
@@ -147,7 +161,7 @@ export default function App() {
       {modal && !("entry" in modal) && (
         <Dialog
           title={modal.title}
-          meta="Illustrative evidence · 3 sample entries"
+          meta={modal.meta ?? "Illustrative evidence · 3 sample entries"}
           body={modal.body}
           onClose={closeModal}
         />

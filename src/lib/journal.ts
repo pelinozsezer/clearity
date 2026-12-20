@@ -135,3 +135,5 @@ export const loadInsights = () => call<Insights>("getInsights");
 export const setAiEnabled = (enabled: boolean) => call<Insights>("setAiEnabled", enabled);
 export const retryFailed = () => call<Insights>("retryFailed");
 export const analyzeNow = () => call("processJobs");
+
+export const loadEmail = () => call<string>("getEmail");

@@ -8,6 +8,7 @@ import {
   formatDate,
   type Insights,
   isRemote,
+  loadEmail,
   loadEntries,
   loadInsights,
   persistEntry,
@@ -16,9 +17,10 @@ import {
 import { EntryForm } from "@/pages/EntryForm";
 import { Journal } from "@/pages/Journal";
 import { Overview } from "@/pages/Overview";
+import { Profile } from "@/pages/Profile";
 import { Settings } from "@/pages/Settings";
 
-export type Page = "dashboard" | "journal" | "new" | "settings";
+export type Page = "dashboard" | "journal" | "new" | "settings" | "profile";
 type Modal = { entry: Entry } | { title: string; body: string; meta?: string } | null;
 
 export default function App() {
@@ -31,6 +33,7 @@ export default function App() {
 
   const [loadError, setLoadError] = useState("");
   const [insights, setInsights] = useState<Insights>();
+  const [email, setEmail] = useState("");
   const unsaved = useRef(false);
   const setUnsaved = useCallback((dirty: boolean) => {
     unsaved.current = dirty;
@@ -38,6 +41,11 @@ export default function App() {
 
   useEffect(() => {
     loadEntries().then(setEntries, (error: Error) => setLoadError(error.message));
+  }, []);
+
+  useEffect(() => {
+    // The avatar is cosmetic, so a failure here is not worth interrupting the writer.
+    if (isRemote()) loadEmail().then(setEmail, () => {});
   }, []);
 
   // Reload after entries change and on page switches, as the trigger works in the background.
@@ -107,7 +115,7 @@ export default function App() {
 
   return (
     <div className="app">
-      <Sidebar page={page} onSelect={navigate} />
+      <Sidebar page={page} email={email} onSelect={navigate} />
       <main className="main">
         {page === "dashboard" && (
           <Overview
@@ -121,6 +129,7 @@ export default function App() {
           />
         )}
         {page === "journal" && <Journal entries={entries} onOpen={open} onNew={() => navigate("new")} />}
+        {page === "profile" && <Profile email={email} entries={entries} />}
         {page === "settings" && (
           <Settings insights={insights} onChange={setInsights} onNotify={notify} />
         )}

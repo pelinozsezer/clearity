@@ -602,3 +602,25 @@ h3 {
 .filters .text-button {
   height: 40px;
 }
+
+.avatar {
+  width: 22px;
+  height: 22px;
+  margin: 0 -1px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--c-green);
+  color: white;
+  font-size: 12px;
+}
+.bottom.nav {
+  padding: 14px 0 0;
+}
+@media (max-width: 680px) {
+  .bottom.nav {
+    display: flex;
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}

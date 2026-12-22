@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { averageMood, filterEntries, noFilters, newestFirst, sampleEntries, toEntry, wordCount } from "./journal";
+import {
+  averageMood,
+  completeChatGptLogin,
+  disconnectChatGpt,
+  filterEntries,
+  loadInsights,
+  newestFirst,
+  noFilters,
+  removeApiKey,
+  setAiEnabled,
+  sampleEntries,
+  saveApiKey,
+  toEntry,
+  wordCount,
+} from "./journal";
 
 describe("toEntry", () => {
   it("rejects blank content", () => {
@@ -46,5 +60,23 @@ describe("filterEntries", () => {
     expect(ids({ mood: 2 })).toEqual(["a"]);
     expect(ids({ from: "2026-05-07", to: "2026-05-07" })).toEqual(["b"]);
     expect(ids({ to: "2026-05-03" })).toEqual(["a"]);
+  });
+});
+
+describe("local Settings preview", () => {
+  it("pretends to connect so the screens can be tried without Apps Script", async () => {
+    expect((await loadInsights()).chatgpt.connected).toBe(false);
+    await expect(completeChatGptLogin("nothing")).rejects.toThrow("No sign-in code");
+    expect((await completeChatGptLogin("http://127.0.0.1:1455/auth/callback?code=x")).chatgpt.connected).toBe(true);
+    expect((await disconnectChatGpt()).chatgpt.connected).toBe(false);
+    await expect(saveApiKey("nope")).rejects.toThrow("does not look like");
+    expect((await saveApiKey("sk-proj-abcdefghijklmnop1234")).hasKey).toBe(true);
+    expect((await removeApiKey()).hasKey).toBe(false);
+  });
+  it("will not turn AI on without ChatGPT or an API key", async () => {
+    await expect(setAiEnabled(true)).rejects.toThrow("Connect ChatGPT or save an API key");
+    await saveApiKey("sk-proj-abcdefghijklmnop1234");
+    expect((await setAiEnabled(true)).enabled).toBe(true);
+    await removeApiKey();
   });
 });

@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { analyzeNow, type Insights, loadInsights, retryFailed, setAiEnabled } from "@/lib/journal";
+import {
+  analyzeNow,
+  completeChatGptLogin,
+  disconnectChatGpt,
+  type Insights,
+  loadInsights,
+  retryFailed,
+  setAiEnabled,
+  startChatGptLogin,
+} from "@/lib/journal";
 
 type Props = {
   insights?: Insights;
@@ -9,6 +18,8 @@ type Props = {
 
 export function Settings({ insights, onChange, onNotify }: Props) {
   const [busy, setBusy] = useState(false);
+  const [loginUrl, setLoginUrl] = useState("");
+  const [pasted, setPasted] = useState("");
 
   async function run(work: () => Promise<Insights>) {
     setBusy(true);
@@ -40,10 +51,17 @@ export function Settings({ insights, onChange, onNotify }: Props) {
           <p className="small">Available in the deployed app.</p>
         ) : (
           <>
-            {!insights.hasKey && (
+            {insights.chatgpt.connected ? (
               <p className="small">
-                Add OPENAI_API_KEY under Apps Script Project Settings → Script Properties.
+                Using your ChatGPT plan. Requests count toward its usage limit, not API billing.
               </p>
+            ) : (
+              !insights.hasKey && (
+                <p className="small">
+                  Connect ChatGPT below, or add OPENAI_API_KEY under Apps Script Project Settings →
+                  Script Properties.
+                </p>
+              )
             )}
             <p className="small">
               {insights.counts.completed} analyzed · {insights.counts.pending} waiting ·{" "}
@@ -72,6 +90,71 @@ export function Settings({ insights, onChange, onNotify }: Props) {
                 {insights.enabled ? "Turn AI off" : "Turn AI on"}
               </button>
             </div>
+            <h2>ChatGPT plan</h2>
+            {!insights.chatgpt.configured ? (
+              <p className="small">
+                Add OPENAI_CLIENT_ID under Script Properties to sign in with ChatGPT. See the README.
+              </p>
+            ) : insights.chatgpt.connected ? (
+              <div className="actions">
+                <button
+                  className="button secondary"
+                  disabled={busy}
+                  onClick={() => run(disconnectChatGpt)}
+                >
+                  Disconnect ChatGPT
+                </button>
+              </div>
+            ) : !loginUrl ? (
+              <div className="actions">
+                <button
+                  className="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    try {
+                      setLoginUrl(await startChatGptLogin());
+                    } catch (error) {
+                      onNotify((error as Error).message);
+                    }
+                  }}
+                >
+                  Connect ChatGPT
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="small">
+                  1. <a href={loginUrl} target="_blank" rel="noopener noreferrer">Sign in with ChatGPT</a>{" "}
+                  and approve plan usage. 2. The next page will fail to load. That is expected: copy its
+                  full address and paste it here.
+                </p>
+                <input
+                  value={pasted}
+                  onChange={(e) => setPasted(e.target.value)}
+                  placeholder="http://127.0.0.1:1455/auth/callback?code=…"
+                  aria-label="Address copied after signing in"
+                  autoComplete="off"
+                />
+                <div className="actions">
+                  <button
+                    className="button"
+                    disabled={busy || !pasted.trim()}
+                    onClick={() =>
+                      run(async () => {
+                        try {
+                          return await completeChatGptLogin(pasted.trim());
+                        } finally {
+                          setLoginUrl(""); // each sign-in link works once
+                          setPasted("");
+                        }
+                      })
+                    }
+                  >
+                    Finish connecting
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
       </article>

@@ -25,7 +25,7 @@ All screenshots use sample data.
 - Write entries with a 1–5 mood score
 - Search and filter past entries by words, mood and date
 - See your mood over time
-- Optional AI analysis of emotions and recurring themes (off by default)
+- Optional AI analysis of emotions and recurring themes (off by default), using your ChatGPT plan or an API key
 - Light and dark mode
 
 ## Tech stack
@@ -63,4 +63,27 @@ Entries are stored in a Google Sheet in your own account, and the web app is acc
 
 3. Open the deployment URL and approve the permissions.
 
-To enable AI analysis, add `OPENAI_API_KEY` under **Project Settings → Script Properties**, then turn AI on in the app's Settings. Entry text, including past entries, is then sent to OpenAI.
+## Enable AI analysis (optional)
+
+AI analysis is off by default. When on, the text of your entries, including past ones, is sent to OpenAI. Pick one way to pay for it, then turn AI on in the app's **Settings**.
+
+### Option A: your ChatGPT plan
+
+Uses your ChatGPT plan allowance through [Sign in with ChatGPT](https://developers.openai.com/siwc) (OAuth 2.0 + PKCE). No API credits are billed. Apps Script is the gateway: it keeps the tokens in Script Properties, refreshes them and calls the Responses API. Tokens never reach the browser.
+
+1. Create an OAuth client at [platform.openai.com/oauth-apps](https://platform.openai.com/oauth-apps) with the redirect URL `http://127.0.0.1:1455/auth/callback`. OpenAI reviews new clients, and until yours is published only members of your Platform organization can sign in.
+2. In **Project Settings → Script Properties**, add the client ID as `OPENAI_CLIENT_ID`.
+3. In **Settings → ChatGPT plan**, choose **Connect ChatGPT** and approve plan usage.
+4. The browser then redirects to the redirect URL and the page fails to load. This is expected, because nothing listens there. Copy the full address and paste it into Settings, then choose **Finish connecting**.
+
+Good to know:
+
+- Go, Plus, Pro and Business plans can use this. On Plus, one five-hour window is shared by every app that uses your plan.
+- OpenAI documents this for open-source and self-hosted apps. Paid or remotely hosted apps need its [interest form](https://openai.com/form/sign-in-with-chatgpt-interest/).
+- While ChatGPT is connected, it is used instead of `OPENAI_API_KEY`. Billing never switches after an error. At the usage limit, analysis pauses and resumes later.
+- The model is the first one listed for your account, preferring a "mini". Set `OPENAI_MODEL` to choose another.
+- **Disconnect ChatGPT** in Settings revokes the refresh token and deletes the stored tokens.
+
+### Option B: an API key
+
+Add `OPENAI_API_KEY` under **Project Settings → Script Properties**. Usage is billed to your OpenAI API account.

@@ -53,8 +53,8 @@ const INSTRUCTIONS = [
 function setAiEnabled(enabled) {
   assertOwner_();
   const properties = PropertiesService.getScriptProperties();
-  if (enabled && !properties.getProperty("OPENAI_API_KEY")) {
-    throw new Error("Add OPENAI_API_KEY in Apps Script project settings first.");
+  if (enabled && !properties.getProperty("OPENAI_API_KEY") && !isChatGptConnected_()) {
+    throw new Error("Connect ChatGPT in Settings, or add OPENAI_API_KEY in Apps Script project settings first.");
   }
   properties.setProperty("AI_ENABLED", enabled ? "true" : "false");
   ScriptApp.getProjectTriggers()
@@ -82,13 +82,17 @@ function processJobs() {
     const job = withLock_(() => claimJob_(properties));
     if (!job) break;
     let result = null;
+    let stop = false;
     try {
-      result = analyze_(job.content, properties);
+      result = analyze_(job, properties);
     } catch (error) {
       // Never log journal text or raw responses.
       console.warn("Analysis failed: " + String(error.message).slice(0, 80));
+      stop = error.halt === true;
+      if (error.refund) job.attempts = Math.max(0, job.attempts - 1);
     }
     withLock_(() => finishJob_(job, result, properties));
+    if (stop) break; // limit reached or sign-in lost: more requests would fail the same way
   }
 }
 
@@ -131,12 +135,107 @@ function finishJob_(job, result, properties) {
     job.attempts,
     new Date().toISOString(),
     result ? JSON.stringify(result) : "",
-    properties.getProperty("OPENAI_MODEL") || DEFAULT_MODEL,
+    job.model || properties.getProperty("OPENAI_MODEL") || DEFAULT_MODEL,
     PROMPT_VERSION,
   ]);
 }
 
-function analyze_(content, properties) {
+/** Uses the connected ChatGPT plan when there is one, otherwise the API key. Never falls back on error. */
+function analyze_(job, properties) {
+  const token = getAccessToken_();
+  const output = token ? analyzeWithPlan_(job, token, properties) : analyzeWithKey_(job, properties);
+  return validateAnalysis_(output, job.content);
+}
+
+function analyzeWithPlan_(job, token, properties) {
+  const model = planModel_(token, properties);
+  job.model = model;
+  const response = UrlFetchApp.fetch(OAUTH_RESOURCE + "/responses", {
+    method: "post",
+    contentType: "application/json",
+    headers: { Authorization: "Bearer " + token },
+    muteHttpExceptions: true,
+    payload: JSON.stringify({
+      model,
+      store: false,
+      stream: true,
+      instructions: INSTRUCTIONS,
+      input: [{ role: "user", content: job.content }],
+      text: { format: { type: "json_schema", name: "entry_analysis", strict: true, schema: SCHEMA } },
+    }),
+  });
+  const text = response.getContentText();
+  if (response.getResponseCode() !== 200) throw planError_(response.getResponseCode(), errorCode_(text));
+  return JSON.parse(readStream_(text));
+}
+
+/** Reads a server-sent event stream. Success only counts after response.completed. */
+function readStream_(text) {
+  let deltas = "";
+  let done = null;
+  for (const line of text.split("\n")) {
+    if (line.indexOf("data:") !== 0) continue;
+    let event;
+    try {
+      event = JSON.parse(line.slice(5));
+    } catch (error) {
+      continue;
+    }
+    if (event.type === "response.output_text.delta") deltas += event.delta || "";
+    else if (event.type === "response.completed") done = event.response || {};
+    else if (event.type === "response.failed" || event.type === "response.incomplete" || event.type === "error") {
+      const failure = (event.response && event.response.error) || event.error || {};
+      throw planError_(0, failure.code || event.type);
+    }
+  }
+  if (!done) throw new Error("ChatGPT response did not finish");
+  const parts = [];
+  for (const item of done.output || []) {
+    for (const part of item.content || []) if (part.type === "output_text") parts.push(part.text);
+  }
+  return parts.join("") || deltas;
+}
+
+function errorCode_(text) {
+  try {
+    const body = JSON.parse(text);
+    return String((body.error && body.error.code) || (body.detail ? "detail" : "unknown"));
+  } catch (error) {
+    return "unknown";
+  }
+}
+
+/** Maps documented plan errors. Transient ones give the attempt back, permanent ones just stop. */
+function planError_(status, code) {
+  const message = "ChatGPT request failed (" + (status || "stream") + " " + String(code).slice(0, 60) + ")";
+  if (code === "subscription_sharing_usage_limit_exceeded") return refundError_("ChatGPT plan usage limit reached. Check ChatGPT settings, Usage.");
+  if (status === 503 || code === "subscription_sharing_usage_unavailable" || code === "subscription_sharing_user_unavailable") return refundError_(message);
+  if (status === 401 || status === 403) return haltError_(message);
+  return new Error(message);
+}
+
+/** OPENAI_MODEL wins. Otherwise the first listed model for this account, preferring "mini". */
+function planModel_(token, properties) {
+  const set = properties.getProperty("OPENAI_MODEL") || properties.getProperty("CHATGPT_MODEL");
+  if (set) return set;
+  const response = UrlFetchApp.fetch(OAUTH_RESOURCE + "/models", {
+    headers: { Authorization: "Bearer " + token },
+    muteHttpExceptions: true,
+  });
+  if (response.getResponseCode() !== 200) throw planError_(response.getResponseCode(), errorCode_(response.getContentText()));
+  const body = JSON.parse(response.getContentText());
+  const list = (Array.isArray(body) ? body : body.models || body.data || [])
+    .filter((m) => m && (!m.visibility || m.visibility === "list"))
+    .map((m) => m.slug || m.id)
+    .filter(Boolean);
+  const model = list.find((m) => /mini/.test(m)) || list[0];
+  if (!model) throw new Error("No ChatGPT model available. Set OPENAI_MODEL.");
+  properties.setProperty("CHATGPT_MODEL", model);
+  return model;
+}
+
+function analyzeWithKey_(job, properties) {
+  const content = job.content;
   const response = UrlFetchApp.fetch("https://api.openai.com/v1/chat/completions", {
     method: "post",
     contentType: "application/json",
@@ -154,7 +253,7 @@ function analyze_(content, properties) {
   });
   if (response.getResponseCode() !== 200) throw new Error("OpenAI HTTP " + response.getResponseCode());
   const body = JSON.parse(response.getContentText());
-  return validateAnalysis_(JSON.parse(body.choices[0].message.content), content);
+  return JSON.parse(body.choices[0].message.content);
 }
 
 /** Model output is untrusted: keep known labels and quotes that really are in the entry. */
@@ -225,6 +324,10 @@ function getInsights() {
   return {
     enabled,
     hasKey: Boolean(properties.getProperty("OPENAI_API_KEY")),
+    chatgpt: {
+      configured: Boolean(properties.getProperty("OPENAI_CLIENT_ID")),
+      connected: isChatGptConnected_(),
+    },
     counts,
     emotions,
     patterns: findPatterns_(items, Date.now(), (date) => Utilities.formatDate(new Date(date), zone, "yyyy-MM-dd")),

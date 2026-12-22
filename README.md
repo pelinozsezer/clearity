@@ -8,17 +8,35 @@ Clearity offers personal reflections. It is not a diagnosis or therapy tool.
 
 All screenshots use sample data.
 
-| Overview (light) | Overview (dark) |
+### Overview
+
+| Light | Dark |
 | --- | --- |
 | ![Overview in light mode](docs/overview-light.png) | ![Overview in dark mode](docs/overview-dark.png) |
 
-| Journal | New entry |
-| --- | --- |
-| ![Journal history with search and filters](docs/journal-light.png) | ![New journal entry form](docs/new-entry-light.png) |
+### Journal
 
-| Profile | Settings |
+| Light | Dark |
 | --- | --- |
-| ![Profile page](docs/profile-light.png) | ![Settings page](docs/settings-light.png) |
+| ![Journal history with search and filters in light mode](docs/journal-light.png) | ![Journal history with search and filters in dark mode](docs/journal-dark.png) |
+
+### New entry
+
+| Light | Dark |
+| --- | --- |
+| ![New journal entry form in light mode](docs/new-entry-light.png) | ![New journal entry form in dark mode](docs/new-entry-dark.png) |
+
+### Profile
+
+| Light | Dark |
+| --- | --- |
+| ![Profile page in light mode](docs/profile-light.png) | ![Profile page in dark mode](docs/profile-dark.png) |
+
+### Settings
+
+| Light | Dark |
+| --- | --- |
+| ![Settings page in light mode](docs/settings-light.png) | ![Settings page in dark mode](docs/settings-dark.png) |
 
 ## Features
 
@@ -63,30 +81,34 @@ Entries are stored in a Google Sheet in your own account, and the web app is acc
 
 3. Open the deployment URL and approve the permissions.
 
-To ship later changes to the same web app address, save the deployment id (`bunx clasp deployments`) in a file named `.deployment-id`, which git ignores, then run `bun run deploy`.
+To ship later changes to the same web app address, save the deployment id in a file named `.deployment-id` (git ignores it), then run `bun run deploy`. Find the id with `bunx clasp deployments`.
 
 ## Enable AI analysis (optional)
 
-AI analysis is off by default. When on, the text of your entries, including past ones, is sent to OpenAI. Pick one way to pay for it, then turn AI on in the app's **Settings**.
+AI analysis is off by default. When on, the text of your entries, including past ones, is sent to OpenAI. In the app, open **Settings → AI connection**, choose how to pay for it, then press **Turn AI on**. It will not turn on until ChatGPT is connected or an API key is saved.
 
-### Option A: your ChatGPT plan
+### ChatGPT Plan
 
-Uses your ChatGPT plan allowance through [Sign in with ChatGPT](https://developers.openai.com/siwc) (OAuth 2.0 + PKCE). No API credits are billed. Apps Script is the gateway: it keeps the tokens in Script Properties, refreshes them and calls the Responses API. Tokens never reach the browser.
+Uses your ChatGPT plan allowance through [Sign in with ChatGPT](https://developers.openai.com/siwc) (OAuth 2.0 + PKCE). No API credits are billed.
 
-1. In **Settings → Connection to OpenAI**, choose **Connect ChatGPT**. The first sign-in registers Clearity with OpenAI, so there is no client to create and no client ID to copy. OpenAI issues the client ID during sign-in, and Clearity stores it for later sign-ins.
-2. Sign in with ChatGPT and approve plan usage.
-3. The browser then redirects to `http://127.0.0.1:1455/auth/callback` and the page fails to load. This is expected, because nothing listens there. Copy the full address and paste it into Settings, then choose **Finish connecting**.
+1. Select **ChatGPT Plan** and press **Connect ChatGPT**.
+2. Press **Open sign-in page**, sign in, and approve plan usage. The first sign-in registers Clearity with OpenAI, so there is no client to create and no client ID to copy.
+3. The browser then redirects to `http://127.0.0.1:1455/auth/callback` and the page fails to load. This is expected, because nothing listens there. Copy the full address, paste it into Settings, and press **Finish connecting**.
 
 Good to know:
 
 - Go, Plus, Pro and Business plans can use this. On Plus, one five-hour window is shared by every app that uses your plan.
 - OpenAI documents this for open-source and self-hosted apps. Paid or remotely hosted apps need its [interest form](https://openai.com/form/sign-in-with-chatgpt-interest/).
-- While ChatGPT is connected, it is used instead of `OPENAI_API_KEY`. Billing never switches after an error. At the usage limit, analysis pauses and resumes later.
-- The model is the first one listed for your account, preferring a "mini". Set `OPENAI_MODEL` to choose another.
-- **Disconnect ChatGPT** in Settings revokes the refresh token and deletes the stored tokens.
+- While ChatGPT is connected, it is used instead of an API key. Billing never switches after an error. At the usage limit, analysis pauses and resumes later.
+- The model is the first one listed for your account, preferring a "mini". Set `OPENAI_MODEL` in Script Properties to choose another.
+- **Disconnect** revokes the refresh token and deletes the stored tokens.
 
-### Option B: an API key
+### API Key
 
-Paste the key in **Settings → API key** and choose **Save key**. It goes straight to your Apps Script project's Script Properties. It is never stored in the browser, shown again, or committed to git. Usage is billed to your OpenAI API account.
+Select **API Key**, paste a secret key from [platform.openai.com/api-keys](https://platform.openai.com/api-keys), and press **Save key**. Usage is billed to your OpenAI API account, so it needs credit there. A ChatGPT subscription does not include API credit.
 
 You can also add `OPENAI_API_KEY` by hand under **Project Settings → Script Properties**.
+
+### Where secrets are kept
+
+The API key and the ChatGPT tokens live only in your Apps Script project's **Script Properties**, on Google's servers. They are never stored in the browser, shown again after saving, logged, or committed to git. Do not share edit access to the Apps Script project, because editors can read Script Properties.

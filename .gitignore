@@ -10,3 +10,4 @@ creds.json
 # Apps Script
 .clasp.json
 apps-script/index.html
+.deployment-id

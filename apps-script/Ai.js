@@ -64,6 +64,22 @@ function setAiEnabled(enabled) {
   return getInsights();
 }
 
+/** Stores an API key typed in Settings. It is never returned to the browser or logged. */
+function saveApiKey(key) {
+  assertOwner_();
+  const value = typeof key === "string" ? key.trim() : "";
+  if (!/^sk-[\w-]{16,300}$/.test(value)) throw new Error("That does not look like an OpenAI API key.");
+  PropertiesService.getScriptProperties().setProperty("OPENAI_API_KEY", value);
+  return getInsights();
+}
+
+function removeApiKey() {
+  assertOwner_();
+  PropertiesService.getScriptProperties().deleteProperty("OPENAI_API_KEY");
+  // Nothing left to pay for requests: switch AI off so the trigger does not fail every 5 minutes.
+  return !isChatGptConnected_() ? setAiEnabled(false) : getInsights();
+}
+
 function retryFailed() {
   assertOwner_();
   withLock_(() => {

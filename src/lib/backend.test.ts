@@ -45,7 +45,7 @@ beforeEach(() => {
   route = () => undefined;
   user = "me@example.com";
   properties = props;
-  api = runInNewContext(`${code}; ({ getEntries, saveEntry, deleteEntry, getInsights, setAiEnabled, processJobs, findPatterns_, validateAnalysis_, startChatGptLogin, completeChatGptLogin, disconnectChatGpt })`, {
+  api = runInNewContext(`${code}; ({ getEntries, saveEntry, deleteEntry, getInsights, setAiEnabled, saveApiKey, removeApiKey, processJobs, findPatterns_, validateAnalysis_, startChatGptLogin, completeChatGptLogin, disconnectChatGpt })`, {
     Session: {
       getActiveUser: () => ({ getEmail: () => user }),
       getEffectiveUser: () => ({ getEmail: () => "me@example.com" }),
@@ -301,5 +301,25 @@ describe("Sign in with ChatGPT", () => {
     api.disconnectChatGpt();
     expect(properties.has("CHATGPT_AUTH")).toBe(false);
     expect(requests.at(-1)!.options.payload).toMatchObject({ token: "ref1", token_type_hint: "refresh_token" });
+  });
+});
+
+describe("API key", () => {
+  it("saves a valid key without returning it, and rejects junk and other users", () => {
+    const result = api.saveApiKey("  sk-proj-abcdefghijklmnop1234  ");
+    expect(properties.get("OPENAI_API_KEY")).toBe("sk-proj-abcdefghijklmnop1234");
+    expect(result.hasKey).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("abcdefghijklmnop");
+    expect(() => api.saveApiKey("hello")).toThrow("does not look like");
+    expect(() => api.saveApiKey(42)).toThrow("does not look like");
+    user = "other@example.com";
+    expect(() => api.saveApiKey("sk-proj-abcdefghijklmnop1234")).toThrow("Access denied");
+    expect(() => api.removeApiKey()).toThrow("Access denied");
+  });
+  it("turns AI off when the last key is removed", () => {
+    api.saveApiKey("sk-proj-abcdefghijklmnop1234");
+    api.setAiEnabled(true);
+    const result = api.removeApiKey();
+    expect([result.hasKey, result.enabled]).toEqual([false, false]);
   });
 });

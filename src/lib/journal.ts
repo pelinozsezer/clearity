@@ -132,12 +132,37 @@ export type Insights = {
   support: boolean;
 };
 
-export const loadInsights = () => call<Insights>("getInsights");
-export const setAiEnabled = (enabled: boolean) => call<Insights>("setAiEnabled", enabled);
-export const startChatGptLogin = () => call<string>("startChatGptLogin");
-export const completeChatGptLogin = (callbackUrl: string) => call<Insights>("completeChatGptLogin", callbackUrl);
-export const disconnectChatGpt = () => call<Insights>("disconnectChatGpt");
-export const retryFailed = () => call<Insights>("retryFailed");
-export const analyzeNow = () => call("processJobs");
+// Local development has no Apps Script. These keep Settings usable with a pretend connection.
+let local: Insights = {
+  enabled: false,
+  hasKey: false,
+  chatgpt: { connected: false },
+  counts: { completed: 0, pending: 0, failed: 0 },
+  emotions: [],
+  patterns: [],
+  support: false,
+};
+const update = (change: Partial<Insights>) => (local = { ...local, ...change });
+
+export const loadInsights = async () => (isRemote() ? call<Insights>("getInsights") : local);
+export const setAiEnabled = async (enabled: boolean) =>
+  isRemote() ? call<Insights>("setAiEnabled", enabled) : update({ enabled });
+export const startChatGptLogin = async () => (isRemote() ? call<string>("startChatGptLogin") : "about:blank");
+export const completeChatGptLogin = async (callbackUrl: string) => {
+  if (isRemote()) return call<Insights>("completeChatGptLogin", callbackUrl);
+  if (!callbackUrl.includes("code=")) throw new Error("No sign-in code found in that address.");
+  return update({ chatgpt: { connected: true } });
+};
+export const disconnectChatGpt = async () =>
+  isRemote() ? call<Insights>("disconnectChatGpt") : update({ chatgpt: { connected: false } });
+export const saveApiKey = async (key: string) => {
+  if (isRemote()) return call<Insights>("saveApiKey", key);
+  if (!/^sk-[\w-]{16,300}$/.test(key.trim())) throw new Error("That does not look like an OpenAI API key.");
+  return update({ hasKey: true });
+};
+export const removeApiKey = async () =>
+  isRemote() ? call<Insights>("removeApiKey") : update({ hasKey: false, enabled: local.chatgpt.connected && local.enabled });
+export const retryFailed = async () => (isRemote() ? call<Insights>("retryFailed") : local);
+export const analyzeNow = async () => (isRemote() ? call("processJobs") : undefined);
 
 export const loadEmail = () => call<string>("getEmail");

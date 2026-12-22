@@ -722,3 +722,83 @@ h3 {
 .profile p:last-child {
   margin: 0;
 }
+
+/* Settings cards: the same 18px rhythm as the grids on the other pages. */
+.settings {
+  display: grid;
+  gap: 18px;
+  max-width: 960px;
+}
+.settings .small,
+.settings .steps {
+  margin: 0 0 20px;
+}
+.settings .steps {
+  list-style: decimal;
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--c-muted);
+  line-height: 1.7;
+}
+.settings .paste {
+  position: relative;
+  margin-bottom: 20px;
+}
+.settings .paste input {
+  padding-right: 190px;
+}
+.settings .paste .button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  bottom: 5px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+/* A light button: pale mint on light, light green on dark. */
+.settings .paste .button {
+  background: var(--c-mint);
+  border-color: transparent;
+  color: var(--c-green);
+}
+[data-theme="dark"] .settings .paste .button {
+  background: var(--c-green);
+  color: #17210f;
+}
+
+.settings .ai-mode {
+  margin: 0 0 20px;
+  font-size: 15px; /* 2pt above the 13px text around it */
+  color: #c0392b;
+  font-weight: 700;
+}
+.settings .ai-mode strong {
+  font-weight: 800;
+}
+[data-theme="dark"] .settings .ai-mode {
+  color: #ff8a80;
+}
+
+/* Segmented control: same track and knob colours as the theme toggle. */
+.segmented {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 20px;
+  border: 1px solid var(--c-border);
+  border-radius: 20px;
+  background: var(--c-mint);
+}
+.segmented button {
+  padding: 6px 18px;
+  border-radius: 17px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+  transition: background 0.2s, color 0.2s;
+}
+.segmented button[aria-checked="true"] {
+  background: var(--c-green);
+  color: var(--c-bg);
+}

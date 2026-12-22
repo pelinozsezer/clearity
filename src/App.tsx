@@ -51,7 +51,7 @@ export default function App() {
 
   // Reload after entries change and on page switches, as the trigger works in the background.
   useEffect(() => {
-    if (isRemote()) loadInsights().then(setInsights, (error: Error) => setToast({ text: error.message }));
+    loadInsights().then(setInsights, (error: Error) => setToast({ text: error.message }));
   }, [entries, page]);
 
   useEffect(() => {

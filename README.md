@@ -39,7 +39,7 @@ bun install
 bun run dev
 ```
 
-Local mode uses sample data kept in memory. Nothing is saved or sent anywhere, and the AI results shown are examples.
+Local mode uses sample data kept in memory. Nothing is saved or sent anywhere, and the AI results shown are examples. In Settings, connecting ChatGPT or saving an API key only pretends to connect, so you can try the screens.
 
 ```bash
 bun run test
@@ -63,6 +63,8 @@ Entries are stored in a Google Sheet in your own account, and the web app is acc
 
 3. Open the deployment URL and approve the permissions.
 
+To ship later changes to the same web app address, save the deployment id (`bunx clasp deployments`) in a file named `.deployment-id`, which git ignores, then run `bun run deploy`.
+
 ## Enable AI analysis (optional)
 
 AI analysis is off by default. When on, the text of your entries, including past ones, is sent to OpenAI. Pick one way to pay for it, then turn AI on in the app's **Settings**.
@@ -85,4 +87,6 @@ Good to know:
 
 ### Option B: an API key
 
-Add `OPENAI_API_KEY` under **Project Settings → Script Properties**. Usage is billed to your OpenAI API account.
+Paste the key in **Settings → API key** and choose **Save key**. It goes straight to your Apps Script project's Script Properties. It is never stored in the browser, shown again, or committed to git. Usage is billed to your OpenAI API account.
+
+You can also add `OPENAI_API_KEY` by hand under **Project Settings → Script Properties**.

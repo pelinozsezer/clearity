@@ -71,10 +71,9 @@ AI analysis is off by default. When on, the text of your entries, including past
 
 Uses your ChatGPT plan allowance through [Sign in with ChatGPT](https://developers.openai.com/siwc) (OAuth 2.0 + PKCE). No API credits are billed. Apps Script is the gateway: it keeps the tokens in Script Properties, refreshes them and calls the Responses API. Tokens never reach the browser.
 
-1. Create an OAuth client at [platform.openai.com/oauth-apps](https://platform.openai.com/oauth-apps) with the redirect URL `http://127.0.0.1:1455/auth/callback`. OpenAI reviews new clients, and until yours is published only members of your Platform organization can sign in.
-2. In **Project Settings → Script Properties**, add the client ID as `OPENAI_CLIENT_ID`.
-3. In **Settings → ChatGPT plan**, choose **Connect ChatGPT** and approve plan usage.
-4. The browser then redirects to the redirect URL and the page fails to load. This is expected, because nothing listens there. Copy the full address and paste it into Settings, then choose **Finish connecting**.
+1. In **Settings → Connection to OpenAI**, choose **Connect ChatGPT**. The first sign-in registers Clearity with OpenAI, so there is no client to create and no client ID to copy. OpenAI issues the client ID during sign-in, and Clearity stores it for later sign-ins.
+2. Sign in with ChatGPT and approve plan usage.
+3. The browser then redirects to `http://127.0.0.1:1455/auth/callback` and the page fails to load. This is expected, because nothing listens there. Copy the full address and paste it into Settings, then choose **Finish connecting**.
 
 Good to know:
 

@@ -187,16 +187,33 @@ describe("Sign in with ChatGPT", () => {
   const query = (url: string) => Object.fromEntries(new URLSearchParams(url.split("?")[1]));
 
   async function connect() {
-    properties.set("OPENAI_CLIENT_ID", "oaiapp_test");
     const q = query(api.startChatGptLogin());
     route = (url) => (url.endsWith("/oauth/token") ? json(200, tokens()) : undefined);
-    api.completeChatGptLogin(`http://127.0.0.1:1455/auth/callback?code=abc&state=${q.state}`);
+    api.completeChatGptLogin(`http://127.0.0.1:1455/auth/callback?code=abc&state=${q.state}&client_id=oaiapp_test`);
     return q;
   }
 
-  it("needs a client id and builds a PKCE request", () => {
-    expect(() => api.startChatGptLogin()).toThrow("OPENAI_CLIENT_ID");
-    properties.set("OPENAI_CLIENT_ID", "oaiapp_test");
+  it("registers on first sign-in, then reuses the issued client id", async () => {
+    const first = query(api.startChatGptLogin());
+    expect([first.client_id, first.agent_name_hint]).toEqual(["dynamic_agent_client", "Clearity"]);
+    expect(first.ext_agent_host_id).toMatch(/^urn:uuid:/);
+    await connect();
+    expect(properties.get("CHATGPT_CLIENT_ID")).toBe("oaiapp_test");
+    expect(requests.at(-1)!.options.payload.client_id).toBe("oaiapp_test");
+    api.disconnectChatGpt();
+    const again = query(api.startChatGptLogin());
+    expect(again.client_id).toBe("oaiapp_test");
+    expect(again.agent_name_hint).toBeUndefined();
+  });
+  it("refuses a callback without an issued client id or with a different one", () => {
+    const q = query(api.startChatGptLogin());
+    expect(() => api.completeChatGptLogin(`?code=abc&state=${q.state}`)).toThrow("did not issue a client id");
+    expect(requests).toHaveLength(0);
+    properties.set("CHATGPT_CLIENT_ID", "oaiapp_test");
+    const r = query(api.startChatGptLogin());
+    expect(() => api.completeChatGptLogin(`?code=abc&state=${r.state}&client_id=oaiapp_other`)).toThrow("different app");
+  });
+  it("builds a PKCE request", () => {
     const q = query(api.startChatGptLogin());
     const verifier = JSON.parse(properties.get("CHATGPT_PENDING")!).verifier;
     expect(q.code_challenge_method).toBe("S256");
@@ -206,13 +223,12 @@ describe("Sign in with ChatGPT", () => {
     expect(JSON.stringify(q)).not.toContain(verifier);
   });
   it("rejects a wrong state and a declined plan scope, and sends no code", () => {
-    properties.set("OPENAI_CLIENT_ID", "oaiapp_test");
     api.startChatGptLogin();
     expect(() => api.completeChatGptLogin("http://127.0.0.1:1455/auth/callback?code=abc&state=wrong")).toThrow("did not match");
     expect(requests).toHaveLength(0);
     const q = query(api.startChatGptLogin());
     route = () => json(200, tokens({ scope: "openid" }));
-    expect(() => api.completeChatGptLogin(`?code=abc&state=${q.state}`)).toThrow("plan usage was not allowed");
+    expect(() => api.completeChatGptLogin(`?code=abc&state=${q.state}&client_id=oaiapp_test`)).toThrow("plan usage was not allowed");
     expect(properties.has("CHATGPT_AUTH")).toBe(false);
   });
   it("stores tokens server side and analyzes with the bearer token, store false", () => {

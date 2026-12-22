@@ -94,11 +94,6 @@ export function Settings({ insights, onChange, onNotify }: Props) {
         </p>
         {!insights ? (
           <p className="small">Available in the deployed app.</p>
-        ) : !insights.chatgpt.configured ? (
-          <p className="small">
-            To sign in with ChatGPT, add OPENAI_CLIENT_ID under Apps Script Project Settings → Script
-            Properties. {!insights.hasKey && "Or add OPENAI_API_KEY to use an API key."}
-          </p>
         ) : insights.chatgpt.connected ? (
           <>
             <p className="small">Connected. Requests count toward your ChatGPT plan usage limit.</p>
@@ -130,13 +125,14 @@ export function Settings({ insights, onChange, onNotify }: Props) {
         ) : (
           <>
             <p className="small">
-              1.{" "}
-              <a href={loginUrl} target="_blank" rel="noopener noreferrer">
-                Sign in with ChatGPT
-              </a>{" "}
-              and approve plan usage. 2. The next page will fail to load. That is expected: copy its
-              full address and paste it here.
+              1. Open the sign-in page and approve plan usage. 2. The next page will fail to load.
+              That is expected: copy its full address from the address bar and paste it below.
             </p>
+            <div className="actions">
+              <a className="button secondary" href={loginUrl} target="_blank" rel="noopener noreferrer">
+                Open ChatGPT sign-in
+              </a>
+            </div>
             <input
               value={pasted}
               onChange={(e) => setPasted(e.target.value)}

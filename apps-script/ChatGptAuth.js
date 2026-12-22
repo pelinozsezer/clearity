@@ -21,12 +21,17 @@ const OAUTH_DEAD_REFRESH = [
   "refresh_token_reused",
 ];
 
-/** Step 1: returns the OpenAI sign-in address. The PKCE verifier stays on the server. */
+const OAUTH_DYNAMIC_CLIENT = "dynamic_agent_client";
+
+/**
+ * Step 1: returns the OpenAI sign-in address. The PKCE verifier stays on the server.
+ * The first sign-in registers this app with OpenAI (no client secret, no Platform org).
+ * OpenAI returns the issued client id in the callback, and every later sign-in reuses it.
+ */
 function startChatGptLogin() {
   assertOwner_();
   const properties = PropertiesService.getScriptProperties();
-  const clientId = properties.getProperty("OPENAI_CLIENT_ID");
-  if (!clientId) throw new Error("Add OPENAI_CLIENT_ID in Apps Script project settings first.");
+  const issued = properties.getProperty("CHATGPT_CLIENT_ID");
   const verifier = randomToken_() + randomToken_();
   const state = randomToken_();
   properties.setProperty("CHATGPT_PENDING", JSON.stringify({ state, verifier, at: Date.now() }));
@@ -34,7 +39,8 @@ function startChatGptLogin() {
     OAUTH_AUTHORIZE_URL +
     "?" +
     formEncode_({
-      client_id: clientId,
+      client_id: issued || OAUTH_DYNAMIC_CLIENT,
+      ...(issued ? {} : { agent_name_hint: "Clearity" }),
       ext_agent_host_id: hostId_(properties),
       response_type: "code",
       redirect_uri: OAUTH_REDIRECT_URI,
@@ -65,7 +71,12 @@ function completeChatGptLogin(callbackUrl) {
   const code = param("code");
   if (!code) throw new Error("No sign-in code found in that address.");
 
-  const clientId = properties.getProperty("OPENAI_CLIENT_ID");
+  // Registration returns the issued client id in the callback. Never switch to a different one.
+  const issued = properties.getProperty("CHATGPT_CLIENT_ID");
+  const returned = param("client_id");
+  if (issued && returned && returned !== issued) throw new Error("Sign-in came from a different app. Start again.");
+  const clientId = issued || returned;
+  if (!clientId || clientId === OAUTH_DYNAMIC_CLIENT) throw new Error("OpenAI did not issue a client id. Start again.");
   const { status, body } = tokenRequest_({
     grant_type: "authorization_code",
     client_id: clientId,
@@ -79,6 +90,7 @@ function completeChatGptLogin(callbackUrl) {
   if (!planAllowed_(body)) {
     throw new Error("ChatGPT plan usage was not allowed. Approve it on the sign-in screen, or use an API key.");
   }
+  properties.setProperty("CHATGPT_CLIENT_ID", clientId); // kept after disconnect, as the docs advise
   saveTokens_(properties, body, clientId);
   return getInsights();
 }
@@ -208,7 +220,7 @@ function refundError_(message) {
 
 function hostId_(properties) {
   let id = properties.getProperty("CHATGPT_HOST_ID");
-  if (!id) properties.setProperty("CHATGPT_HOST_ID", (id = "clearity-" + Utilities.getUuid()));
+  if (!id) properties.setProperty("CHATGPT_HOST_ID", (id = "urn:uuid:" + Utilities.getUuid()));
   return id;
 }
 

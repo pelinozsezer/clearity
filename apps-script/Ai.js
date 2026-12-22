@@ -325,7 +325,6 @@ function getInsights() {
     enabled,
     hasKey: Boolean(properties.getProperty("OPENAI_API_KEY")),
     chatgpt: {
-      configured: Boolean(properties.getProperty("OPENAI_CLIENT_ID")),
       connected: isChatGptConnected_(),
     },
     counts,

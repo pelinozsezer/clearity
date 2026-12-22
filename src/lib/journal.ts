@@ -125,7 +125,7 @@ export type Pattern = {
 export type Insights = {
   enabled: boolean;
   hasKey: boolean;
-  chatgpt: { configured: boolean; connected: boolean };
+  chatgpt: { connected: boolean };
   counts: { completed: number; pending: number; failed: number };
   emotions: { name: string; share: number }[];
   patterns: Pattern[];

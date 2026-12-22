@@ -145,8 +145,11 @@ let local: Insights = {
 const update = (change: Partial<Insights>) => (local = { ...local, ...change });
 
 export const loadInsights = async () => (isRemote() ? call<Insights>("getInsights") : local);
-export const setAiEnabled = async (enabled: boolean) =>
-  isRemote() ? call<Insights>("setAiEnabled", enabled) : update({ enabled });
+export const setAiEnabled = async (enabled: boolean) => {
+  if (isRemote()) return call<Insights>("setAiEnabled", enabled);
+  if (enabled && !local.hasKey && !local.chatgpt.connected) throw new Error("Connect ChatGPT or save an API key first.");
+  return update({ enabled });
+};
 export const startChatGptLogin = async () => (isRemote() ? call<string>("startChatGptLogin") : "about:blank");
 export const completeChatGptLogin = async (callbackUrl: string) => {
   if (isRemote()) return call<Insights>("completeChatGptLogin", callbackUrl);

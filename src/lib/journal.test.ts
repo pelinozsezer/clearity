@@ -8,6 +8,7 @@ import {
   newestFirst,
   noFilters,
   removeApiKey,
+  setAiEnabled,
   sampleEntries,
   saveApiKey,
   toEntry,
@@ -71,5 +72,11 @@ describe("local Settings preview", () => {
     await expect(saveApiKey("nope")).rejects.toThrow("does not look like");
     expect((await saveApiKey("sk-proj-abcdefghijklmnop1234")).hasKey).toBe(true);
     expect((await removeApiKey()).hasKey).toBe(false);
+  });
+  it("will not turn AI on without ChatGPT or an API key", async () => {
+    await expect(setAiEnabled(true)).rejects.toThrow("Connect ChatGPT or save an API key");
+    await saveApiKey("sk-proj-abcdefghijklmnop1234");
+    expect((await setAiEnabled(true)).enabled).toBe(true);
+    await removeApiKey();
   });
 });

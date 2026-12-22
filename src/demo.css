@@ -729,6 +729,9 @@ h3 {
   gap: 18px;
   max-width: 960px;
 }
+.settings h2 {
+  margin-bottom: 14px; /* title to first element, in every card */
+}
 .settings .small,
 .settings .steps {
   margin: 0 0 20px;
@@ -801,4 +804,14 @@ h3 {
 .segmented button[aria-checked="true"] {
   background: var(--c-green);
   color: var(--c-bg);
+}
+
+.settings .warn {
+  margin: 0 0 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #c0392b;
+}
+[data-theme="dark"] .settings .warn {
+  color: #ff8a80;
 }

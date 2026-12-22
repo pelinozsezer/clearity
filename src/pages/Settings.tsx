@@ -4,6 +4,7 @@ import {
   completeChatGptLogin,
   disconnectChatGpt,
   type Insights,
+  isRemote,
   loadInsights,
   removeApiKey,
   retryFailed,
@@ -23,6 +24,7 @@ export function Settings({ insights, onChange, onNotify }: Props) {
   const [loginUrl, setLoginUrl] = useState("");
   const [pasted, setPasted] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [needSource, setNeedSource] = useState(false);
   const [picked, setPicked] = useState<"chatgpt" | "key">();
 
   async function run(work: () => Promise<Insights>) {
@@ -73,6 +75,11 @@ export function Settings({ insights, onChange, onNotify }: Props) {
             <p className="ai-mode">
               Billing: <strong>{billing}</strong>
             </p>
+            {needSource && !insights.chatgpt.connected && !insights.hasKey && (
+              <p className="warn" role="alert">
+                Connect ChatGPT or save an API key below before turning AI on.
+              </p>
+            )}
             <div className="actions">
               {insights.counts.failed > 0 && (
                 <button className="button secondary" disabled={busy} onClick={() => run(retryFailed)}>
@@ -91,7 +98,12 @@ export function Settings({ insights, onChange, onNotify }: Props) {
               <button
                 className="button"
                 disabled={busy}
-                onClick={() => run(() => setAiEnabled(!insights.enabled))}
+                onClick={() => {
+                  const noSource = !insights.chatgpt.connected && !insights.hasKey;
+                  if (!insights.enabled && noSource) return setNeedSource(true); // nothing to pay for requests
+                  setNeedSource(false);
+                  run(() => setAiEnabled(!insights.enabled));
+                }}
               >
                 {insights.enabled ? "Turn AI off" : "Turn AI on"}
               </button>
@@ -101,7 +113,7 @@ export function Settings({ insights, onChange, onNotify }: Props) {
       </article>
 
       <article className="card form">
-        <h2>ChatGPT Plan</h2>
+        <h2>AI connection</h2>
         {!insights ? (
           <p className="small">Available in the deployed app.</p>
         ) : (
@@ -169,7 +181,17 @@ export function Settings({ insights, onChange, onNotify }: Props) {
                       aria-label="Address copied after signing in"
                       autoComplete="off"
                     />
-                    <a className="button secondary" href={loginUrl} target="_blank" rel="noopener noreferrer">
+                    <a
+                      className="button secondary"
+                      href={loginUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => {
+                        if (isRemote()) return;
+                        e.preventDefault(); // no real sign-in page in local preview
+                        onNotify("Local preview: nothing to open.");
+                      }}
+                    >
                       Open sign-in page
                     </a>
                   </div>

@@ -123,7 +123,7 @@ describe("AI analysis", () => {
     api.saveEntry(entry);
     api.processJobs();
     expect(calls).toBe(0);
-    expect(() => api.setAiEnabled(true)).toThrow("OPENAI_API_KEY");
+    expect(() => api.setAiEnabled(true)).toThrow("Connect ChatGPT or save an API key");
   });
   it("analyzes once, again after an edit, and forgets deleted entries", () => {
     api.saveEntry(entry);

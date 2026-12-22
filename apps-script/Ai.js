@@ -54,7 +54,7 @@ function setAiEnabled(enabled) {
   assertOwner_();
   const properties = PropertiesService.getScriptProperties();
   if (enabled && !properties.getProperty("OPENAI_API_KEY") && !isChatGptConnected_()) {
-    throw new Error("Connect ChatGPT in Settings, or add OPENAI_API_KEY in Apps Script project settings first.");
+    throw new Error("Connect ChatGPT or save an API key first.");
   }
   properties.setProperty("AI_ENABLED", enabled ? "true" : "false");
   ScriptApp.getProjectTriggers()

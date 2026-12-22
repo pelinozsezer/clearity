@@ -30,7 +30,7 @@ All screenshots use sample data.
 
 ## Tech stack
 
-React, TypeScript, Vite, Tailwind CSS, Recharts, Bun, Vitest, Google Apps Script, Google Sheets and the OpenAI API.
+React, TypeScript, Vite, Tailwind CSS, Recharts, Bun, Vitest, Google Apps Script, Google Sheets and OpenAI (Sign in with ChatGPT or an API key).
 
 ## Run locally
 

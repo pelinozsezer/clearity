@@ -125,6 +125,7 @@ export type Pattern = {
 export type Insights = {
   enabled: boolean;
   hasKey: boolean;
+  chatgpt: { configured: boolean; connected: boolean };
   counts: { completed: number; pending: number; failed: number };
   emotions: { name: string; share: number }[];
   patterns: Pattern[];
@@ -133,6 +134,9 @@ export type Insights = {
 
 export const loadInsights = () => call<Insights>("getInsights");
 export const setAiEnabled = (enabled: boolean) => call<Insights>("setAiEnabled", enabled);
+export const startChatGptLogin = () => call<string>("startChatGptLogin");
+export const completeChatGptLogin = (callbackUrl: string) => call<Insights>("completeChatGptLogin", callbackUrl);
+export const disconnectChatGpt = () => call<Insights>("disconnectChatGpt");
 export const retryFailed = () => call<Insights>("retryFailed");
 export const analyzeNow = () => call("processJobs");
 
